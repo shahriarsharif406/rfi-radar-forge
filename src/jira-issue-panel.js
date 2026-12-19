@@ -1,1 +1,1 @@
-export { handler } from './resolvers/jira-issue-panel';
+export { handler } from './resolvers/jira-issue-panel.js';

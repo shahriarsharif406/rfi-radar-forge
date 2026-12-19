@@ -34,3 +34,29 @@ export function templateDraft(rfi, matches) {
   if (!top) return `DRAFT (no spec match found): Please review ${rfi.key} manually.`;
   return `DRAFT (rule-based, review required): Per ${top.id} "${top.title}", ${top.text.split('.')[0].trim()}. Source: ${top.url || top.id}.`;
 }
+
+/** Split Confluence storage-format HTML (or plain text) into sections at h1-h4 headings. */
+export function splitSections(html, pageTitle = '', url = '') {
+  const clean = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const parts = String(html || '').split(/<h[1-4][^>]*>/i);
+  const out = [];
+  parts.forEach((p, i) => {
+    if (i === 0) { const t = clean(p); if (t) out.push({ id: pageTitle || 'Page', title: pageTitle || 'Page', text: t, url }); return; }
+    const [head, ...rest] = p.split(/<\/h[1-4]>/i);
+    const title = clean(head); const text = clean(rest.join(' '));
+    if (title || text) out.push({ id: (title.match(/\d\d \d\d \d\d/) || [title])[0], title, text, url });
+  });
+  return out;
+}
+
+/** Full evidence pack for one RFI: ranked sections, conflict flag, draft text. */
+export function evidence(rfi, sections) {
+  const q = `${rfi.title} ${rfi.spec || ''}`;
+  let m = rank(q, sections);
+  const specKey = (rfi.spec || '').replace(/^Section\s*/i, '');
+  const pinned = sections.find((s) => specKey && s.id === specKey);
+  if (pinned) m = [pinned, ...m.filter((x) => x.id !== pinned.id)];
+  m = m.slice(0, 4);
+  const cf = conflicts(m);
+  return { matches: m.map(({ id, title, text, url, score }) => ({ id, title, text, url, score })), conflicts: cf, draft: templateDraft(rfi, m) };
+}

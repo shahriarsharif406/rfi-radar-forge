@@ -12,27 +12,77 @@ modules:
       resolver:
         function: resolver-2
       render: native
-      title: Issue panel
+      title: RFI Radar
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   function:
     - key: resolver
       handler: jira-global-page.handler
     - key: resolver-2
       handler: jira-issue-panel.handler
+    - key: draft-action
+      handler: agent.draftAction
+    - key: deadline-sweep
+      handler: sweep.sweep
+  jira:projectPage:
+    - key: rfi-ripple
+      title: RFI Ripple
+      resource: ripple-ui
+      resolver:
+        function: resolver
+  rovo:agent:
+    - key: rfi-radar-agent
+      name: RFI Radar
+      description: Prices late construction RFIs and drafts the answer from your specification pages, with a citation.
+      prompt: |
+        You are RFI Radar, an assistant for construction teams. An RFI is a request for information that blocks site work, and every late day costs money.
+        When asked about an RFI, call the Draft RFI response action with the issue key. Then reply in this order, briefly:
+        1. The cost: days late and exposure in dollars.
+        2. The draft answer, using only what the action returned.
+        3. The citation (spec section) and its link.
+        4. If the action reports a conflict, say so first and tell the user a person must decide.
+        Never invent a spec value. If no section matches, say so. Always remind the user the draft is posted only after a human approves it in the RFI Radar panel on the issue.
+      conversationStarters:
+        - What does CLSD-6 cost us and what should we answer?
+        - Which RFIs are late and what is the exposure?
+      actions:
+        - draft-rfi-response
+  action:
+    - key: draft-rfi-response
+      name: Draft RFI response
+      function: draft-action
+      actionVerb: GET
+      description: Finds the relevant spec section in Confluence for a Jira RFI issue and returns a cited draft answer, cost exposure and any conflict between sections.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key of the RFI, for example CLSD-6
+  scheduledTrigger:
+    - key: rfi-deadline-sweep
+      function: deadline-sweep
+      interval: hour
 resources:
   - key: main-ui-kit
     path: src/frontend/main-ui-kit
     entry:
       entry: jira-global-page.jsx
       entry-2: jira-issue-panel.jsx
+  - key: ripple-ui
+    path: static/ripple
 app:
   runtime:
     name: nodejs26.x
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/86b483a8-6699-46f6-95ec-28127e220150
-
 permissions:
   scopes:
     - read:jira-work
     - write:jira-work
+    - read:confluence-content.all
+    - write:confluence-content
+    - read:confluence-space.summary
+    - search:confluence
+    - read:space:confluence
+    - write:page:confluence

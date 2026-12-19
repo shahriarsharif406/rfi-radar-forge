@@ -1,6 +1,7 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { board } from '../core/exposure.js';
+import { SAMPLE_SPEC } from '../core/sampleSpec.js';
 
 const resolver = new Resolver();
 const JH = { 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -30,6 +31,19 @@ const DEMO = [
   ['Lead-lined wall height in X-ray room 118', 6, 3300, 'Drywall', 'Section 13 49 00'],
 ];
 
+async function seedSpecPage() {
+  try {
+    const sp = await api.asUser().requestConfluence(route`/wiki/api/v2/spaces?limit=1`, { headers: { Accept: 'application/json' } });
+    if (!sp.ok) return 'no confluence';
+    const space = (await sp.json()).results?.[0];
+    if (!space) return 'no space';
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const body = SAMPLE_SPEC.map((s) => `<h2>${s.id} ${esc(s.title)}</h2><p>${esc(s.text)}</p>`).join('');
+    const r = await api.asUser().requestConfluence(route`/wiki/api/v2/pages`, { method: 'POST', headers: JH, body: JSON.stringify({ spaceId: space.id, status: 'current', title: `Harbor Medical Wing - Technical Specification ${Date.now() % 10000}`, body: { representation: 'storage', value: body } }) });
+    return r.ok ? 'created' : `skipped ${r.status}`;
+  } catch (e) { return 'skipped'; }
+}
+
 resolver.define('seedDemo', async () => {
   const pr = await call(route`/rest/api/3/project/search?maxResults=1`);
   const project = pr.values?.[0];
@@ -40,7 +54,8 @@ resolver.define('seedDemo', async () => {
     const c = await call(route`/rest/api/3/issue`, { method: 'POST', body: JSON.stringify({ fields: { project: { key: project.key }, issuetype: { name: 'Task' }, summary: `RFI: ${title}`, duedate: due, labels: ['rfi'] } }) });
     await call(route`/rest/api/3/issue/${c.key}/properties/rfi`, { method: 'PUT', body: JSON.stringify({ dailyCost: cost, trade, spec }) });
   }
-  return { ok: true, project: project.key };
+  const spec = await seedSpecPage();
+  return { ok: true, project: project.key, spec };
 });
 
 export const handler = resolver.getDefinitions();
