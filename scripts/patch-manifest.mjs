@@ -15,8 +15,10 @@ const panelFn = fn('jira-issue-panel.handler', 'panel-resolver');
 const agentFn = fn('agent.draftAction', 'draft-action');
 const sweepFn = fn('sweep.sweep', 'deadline-sweep');
 
-const gp = m.modules['jira:globalPage'] ||= [];
-if (!(m.modules['jira:projectPage'] ||= []).find((x) => x.key === 'rfi-ripple')) m.modules['jira:projectPage'].push({ key: 'rfi-ripple', title: 'RFI Ripple', resource: 'ripple-ui', resolver: { function: globalFn } });
+const gpAll = (m.modules['jira:globalPage'] || []).filter((x) => x.key !== 'rfi-ripple');
+if (gpAll[0]) { delete gpAll[0].render; gpAll[0].resource = 'radar-ui'; gpAll[0].resolver = { function: globalFn }; gpAll[0].title = 'RFI Radar'; }
+m.modules['jira:globalPage'] = gpAll.slice(0, 1);
+delete m.modules['jira:projectPage'];
 const ip = m.modules['jira:issuePanel'] ||= [];
 if (ip[0]) { ip[0].resolver = { function: panelFn }; ip[0].title = 'RFI Radar'; ip[0].icon ||= 'https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg'; }
 
@@ -34,10 +36,10 @@ m.modules.action = [{
 m.modules.scheduledTrigger = [{ key: 'rfi-deadline-sweep', function: sweepFn, interval: 'hour' }];
 
 m.resources ||= [];
-if (!m.resources.find((r) => r.key === 'ripple-ui')) m.resources.push({ key: 'ripple-ui', path: 'static/ripple' });
+m.resources = m.resources.filter((r) => r.key !== 'ripple-ui' && r.key !== 'radar-ui'); m.resources.push({ key: 'radar-ui', path: 'static/radar' });
 
 m.permissions ||= {}; m.permissions.scopes ||= [];
-for (const s of ['read:jira-work', 'write:jira-work', 'read:confluence-content.all', 'write:confluence-content', 'read:confluence-space.summary', 'search:confluence','read:space:confluence','write:page:confluence'])
+for (const s of ['read:jira-work', 'write:jira-work', 'read:confluence-content.all', 'write:confluence-content', 'read:confluence-space.summary', 'search:confluence', 'read:space:confluence', 'write:page:confluence'])
   if (!m.permissions.scopes.includes(s)) m.permissions.scopes.push(s);
 
 fs.writeFileSync('manifest.yml', new (await import('yaml')).Document(m).toString({ lineWidth: 0 }));

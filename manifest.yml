@@ -1,11 +1,10 @@
 modules:
   jira:globalPage:
     - key: jira-global-page
-      resource: main-ui-kit/entry
+      resource: radar-ui
       resolver:
         function: resolver
-      render: native
-      title: Global page
+      title: RFI Radar
   jira:issuePanel:
     - key: jira-issue-panel
       resource: main-ui-kit/entry-2
@@ -23,12 +22,6 @@ modules:
       handler: agent.draftAction
     - key: deadline-sweep
       handler: sweep.sweep
-  jira:projectPage:
-    - key: rfi-ripple
-      title: RFI Ripple
-      resource: ripple-ui
-      resolver:
-        function: resolver
   rovo:agent:
     - key: rfi-radar-agent
       name: RFI Radar
@@ -68,8 +61,8 @@ resources:
     entry:
       entry: jira-global-page.jsx
       entry-2: jira-issue-panel.jsx
-  - key: ripple-ui
-    path: static/ripple
+  - key: radar-ui
+    path: static/radar
 app:
   runtime:
     name: nodejs26.x

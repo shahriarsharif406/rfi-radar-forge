@@ -93,21 +93,28 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-const chips = document.getElementById('chips');
-function drawChips() {
-  chips.innerHTML = '';
-  rows.filter((x) => x.level !== 'done').slice(0, 8).forEach((x) => {
-    const b = document.createElement('button'); b.textContent = `${x.key}  ${usd(x.amount)}`; b.className = x.key === sel ? 'on' : '';
-    b.onclick = () => { sel = x.key; drawChips(); }; chips.appendChild(b);
-  });
+const $ = (id) => document.getElementById(id);
+const LV = { red: 'LATE', amber: 'DUE SOON', green: 'ON TRACK', done: 'ANSWERED' };
+let totals = { totalAmount: 0, lateCount: 0 };
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function drawBoard() {
+  $('total').textContent = usd(totals.totalAmount) + ' exposed';
+  $('sub').textContent = `${totals.lateCount} late RFI${totals.lateCount === 1 ? '' : 's'}. Pick one to see who it blocks. Open it in Jira for the drafted answer.`;
+  $('empty').style.display = rows.length ? 'none' : 'block';
+  $('rows').innerHTML = rows.map((r) => `<div class="row ${r.key === sel ? 'on' : ''}" data-k="${esc(r.key)}"><div class="top"><span class="pill ${r.level}">${LV[r.level] || ''}</span><span>${esc(r.key)}</span></div><div class="ttl">${esc(r.title)}</div><div class="meta"><span>${esc(r.trade || '')} &middot; ${r.daysLate} days late</span><span class="amt">${usd(r.amount)}</span></div></div>`).join('');
+  document.querySelectorAll('.row').forEach((el) => { el.onclick = () => { sel = el.dataset.k; drawBoard(); }; });
 }
 cv.addEventListener('pointerdown', (e) => { drag = e.clientX; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', (e) => { if (drag != null) { yaw += (e.clientX - drag) * 0.006; drag = e.clientX; } });
 cv.addEventListener('pointerup', () => { drag = null; });
-
-(async () => {
-  try { const d = await invoke('getBoard'); rows = d.rows; } catch (e) { rows = []; }
-  if (!rows.length) rows = DEMO;
-  sel = (rows.find((x) => x.level === 'red') || rows[0]).key; drawChips();
-  requestAnimationFrame(frame);
-})();
+const showErr = (e) => { const b = $('err'); b.style.display = e ? 'block' : 'none'; b.textContent = e || ''; };
+async function load() {
+  try { const d = await invoke('getBoard'); rows = d.rows || []; totals = d; showErr(''); }
+  catch (e) { rows = []; showErr(String((e && e.message) || e)); }
+  if (!rows.length && !window.__demoOff) { rows = DEMO; totals = { totalAmount: DEMO.reduce((s, r) => s + r.amount, 0), lateCount: DEMO.length }; }
+  if (!rows.find((x) => x.key === sel)) sel = (rows.find((x) => x.level === 'red') || rows[0] || {}).key || null;
+  drawBoard();
+}
+$('ref').onclick = load;
+$('seed').onclick = async () => { const b = $('seed'); b.disabled = true; b.textContent = 'Loading...'; try { await invoke('seedDemo'); showErr(''); } catch (e) { showErr(String((e && e.message) || e)); } b.disabled = false; b.textContent = 'Load demo data'; await load(); };
+load(); requestAnimationFrame(frame);
