@@ -13,6 +13,7 @@ const fn = (handler, key) => {
 const globalFn = fn('jira-global-page.handler', 'global-resolver');
 const panelFn = fn('jira-issue-panel.handler', 'panel-resolver');
 const agentFn = fn('agent.draftAction', 'draft-action');
+const listFn = fn('agent.listAction', 'list-action');
 const sweepFn = fn('sweep.sweep', 'deadline-sweep');
 
 const gpAll = (m.modules['jira:globalPage'] || []).filter((x) => x.key !== 'rfi-ripple');
@@ -26,12 +27,16 @@ m.modules['rovo:agent'] = [{
   key: 'rfi-radar-agent', name: 'RFI Radar', description: 'Prices late construction RFIs and drafts the answer from your specification pages, with a citation.',
   prompt: fs.readFileSync('src/prompt.txt', 'utf8'),
   conversationStarters: ['What does CLSD-6 cost us and what should we answer?', 'Which RFIs are late and what is the exposure?'],
-  actions: ['draft-rfi-response'],
+  actions: ['draft-rfi-response', 'list-rfis'],
 }];
 m.modules.action = [{
   key: 'draft-rfi-response', name: 'Draft RFI response', function: agentFn, actionVerb: 'GET',
   description: 'Finds the relevant spec section in Confluence for a Jira RFI issue and returns a cited draft answer, cost exposure and any conflict between sections.',
   inputs: { issueKey: { title: 'Issue key', type: 'string', required: true, description: 'Jira issue key of the RFI, for example CLSD-6' } },
+},{
+  key: 'list-rfis', name: 'List RFIs by exposure', function: listFn, actionVerb: 'GET',
+  description: 'Lists every RFI in Jira with days late, dollar exposure and status, worst first, plus the total exposure.',
+  inputs: { onlyLate: { title: 'Only late', type: 'string', required: false, description: 'Set to yes to list only late RFIs' } },
 }];
 m.modules.scheduledTrigger = [{ key: 'rfi-deadline-sweep', function: sweepFn, interval: 'hour' }];
 

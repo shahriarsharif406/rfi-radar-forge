@@ -22,23 +22,27 @@ modules:
       handler: agent.draftAction
     - key: deadline-sweep
       handler: sweep.sweep
+    - key: list-action
+      handler: agent.listAction
   rovo:agent:
     - key: rfi-radar-agent
       name: RFI Radar
       description: Prices late construction RFIs and drafts the answer from your specification pages, with a citation.
       prompt: |
         You are RFI Radar, an assistant for construction teams. An RFI is a request for information that blocks site work, and every late day costs money.
-        When asked about an RFI, call the Draft RFI response action with the issue key. Then reply in this order, briefly:
+        For one RFI, call "Draft RFI response" with the issue key. For portfolio questions (which are late, total exposure), call "List RFIs by exposure".
+        After Draft RFI response, YOU write the answer in this order, briefly:
         1. The cost: days late and exposure in dollars.
-        2. The draft answer, using only what the action returned.
-        3. The citation (spec section) and its link.
-        4. If the action reports a conflict, say so first and tell the user a person must decide.
-        Never invent a spec value. If no section matches, say so. Always remind the user the draft is posted only after a human approves it in the RFI Radar panel on the issue.
+        2. A short draft answer written from the specExcerpts only. Quote numbers exactly as they appear. Do not use fallbackDraft unless specExcerpts is empty.
+        3. The citation (section id and title) and its link.
+        4. If the action reports a conflict, say it FIRST, name both sections and values, and say a person must decide.
+        Never invent a spec value. If no section matches, say so. Remind the user the draft is posted only after a human approves it in the RFI Radar panel on the issue.
       conversationStarters:
         - What does CLSD-6 cost us and what should we answer?
         - Which RFIs are late and what is the exposure?
       actions:
         - draft-rfi-response
+        - list-rfis
   action:
     - key: draft-rfi-response
       name: Draft RFI response
@@ -51,6 +55,17 @@ modules:
           type: string
           required: true
           description: Jira issue key of the RFI, for example CLSD-6
+    - key: list-rfis
+      name: List RFIs by exposure
+      function: list-action
+      actionVerb: GET
+      description: Lists every RFI in Jira with days late, dollar exposure and status, worst first, plus the total exposure.
+      inputs:
+        onlyLate:
+          title: Only late
+          type: string
+          required: false
+          description: Set to yes to list only late RFIs
   scheduledTrigger:
     - key: rfi-deadline-sweep
       function: deadline-sweep
