@@ -26,3 +26,6 @@ button{border:0;border-radius:999px;padding:9px 16px;font-weight:800;font-size:1
 #cap{position:absolute;left:14px;top:12px;font-weight:800;font-size:14px;text-shadow:0 1px 6px rgba(40,0,50,.8);pointer-events:none}
 #hint{position:absolute;right:12px;bottom:8px;font-size:11px;color:#fff;opacity:.85;pointer-events:none;text-shadow:0 1px 4px rgba(40,0,50,.8)}
 @media(max-width:820px){#app{grid-template-columns:1fr;grid-template-rows:auto 360px;height:auto;overflow:auto}html,body{overflow:auto}}
+#burn{display:inline-block;margin-top:6px;padding:3px 10px 3px 22px;border-radius:999px;background:rgba(255,45,85,.9);font-size:12px;font-weight:800;position:relative}#burn:empty{display:none}#burn::before{content:'';position:absolute;left:8px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.25}}
+.row:focus-visible,#c:focus-visible,button:focus-visible{outline:3px solid #ffe14a;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#burn::before{animation:none}.row{transition:none}}
